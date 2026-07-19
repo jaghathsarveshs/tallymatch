@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TallyMatch</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>TallyMatch</h1>
+    <p class="intro">Upload one bank statement and one receipt list. Nothing is saved.</p>
+
+    <form method="post" enctype="multipart/form-data">
+      <label>Bank/card statement CSV <input type="file" name="statement" accept=".csv,text/csv" required></label>
+      <small>Columns: <code>date, description, amount</code></small>
+      <label>Receipts CSV <input type="file" name="receipts" accept=".csv,text/csv" required></label>
+      <small>Columns: <code>date, vendor, amount</code></small>
+      <label>OpenAI API key <input type="password" name="api_key" autocomplete="off" spellcheck="false" placeholder="Optional — overrides .env for this check only"></label>
+      <small>Optional. This key is used for this check only and is never saved.</small>
+      <button type="submit">Check receipts</button>
+    </form>
+
+    {% if error %}<p class="error">{{ error }}</p>{% endif %}
+    {% if ai_notice %}<p class="notice">{{ ai_notice }}</p>{% endif %}
+
+    {% if summary %}
+      <section class="summary" aria-label="Summary">
+        <div><strong>{{ summary.matched }}</strong> matched</div>
+        <div><strong>{{ summary.review }}</strong> need review</div>
+      </section>
+      <table>
+        <thead><tr><th>Status</th><th>Bank transaction</th><th>Receipt</th><th>Reason</th></tr></thead>
+        <tbody>
+        {% for row in results %}
+          <tr>
+            <td><span class="{{ 'matched' if row.status == 'Matched' else 'review' }}">{{ row.status }}</span></td>
+            <td>{% if row.transaction %}{{ row.transaction.date }} — {{ row.transaction.description }} — {{ row.transaction.parsed_amount|money }}{% else %}—{% endif %}</td>
+            <td>{% if row.receipt %}{{ row.receipt.date }} — {{ row.receipt.vendor }} — {{ row.receipt.parsed_amount|money }}{% else %}—{% endif %}</td>
+            <td>{{ row.reason }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+  </main>
+</body>
+</html>

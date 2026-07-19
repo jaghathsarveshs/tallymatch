@@ -1,0 +1,18 @@
+:root { font-family: system-ui, sans-serif; color: #172033; background: #f6f8fc; }
+body { margin: 0; }
+main { max-width: 1120px; margin: 40px auto; padding: 0 20px; }
+h1 { margin-bottom: 4px; }
+.intro { color: #526075; }
+form, .summary, table { background: white; border: 1px solid #d9e0eb; border-radius: 10px; }
+form { display: grid; gap: 9px; padding: 20px; max-width: 600px; }
+label { font-weight: 650; display: grid; gap: 6px; }
+small { color: #526075; margin-bottom: 8px; }
+button { width: max-content; background: #175cd3; border: 0; color: white; border-radius: 6px; padding: 10px 15px; font-weight: 650; cursor: pointer; }
+.error { color: #b42318; font-weight: 600; } .notice { color: #8a5200; font-weight: 600; }
+.summary { display: flex; gap: 36px; padding: 18px; margin: 24px 0 12px; }
+.summary strong { font-size: 1.6rem; display: block; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; overflow: hidden; }
+th, td { padding: 13px; text-align: left; border-bottom: 1px solid #e6eaf0; vertical-align: top; }
+th { background: #f8fafc; } tr:last-child td { border-bottom: 0; }
+.matched, .review { font-weight: 650; } .matched { color: #087443; } .review { color: #b54708; }
+@media (max-width: 700px) { table { display: block; overflow-x: auto; } }
