@@ -10,7 +10,7 @@ The exact-match logic runs first in code, the same way every time. GPT-5.6 is ca
 
 ## How this was built
 
-Built with Codex over two days, the project started as a simple exact-match version with no AI at all and was verified working first. GPT-5.6 Luna, using the explicit model ID `gpt-5.6-luna`, was then added specifically for ambiguous cases. Codex explained each change as it was made, and each step was verified against real test data before moving to the next one, rather than building everything at once and checking it all at the end.
+Built with Codex over four days, the project started as a simple exact-match version with no AI at all and was verified working first. GPT-5.6 Luna, using the explicit model ID `gpt-5.6-luna`, was then added specifically for ambiguous cases. Codex explained each change as it was made, and each step was verified against real test data before moving to the next one, rather than building everything at once and checking it all at the end.
 
 ## A real example
 
@@ -20,7 +20,7 @@ A $25 bank charge can be matched to a $20 receipt as a likely tip, while a dupli
 
 1. Accepts two CSV uploads.
 2. Matches a bank transaction to an unused receipt when the absolute amounts agree (within one cent) and their dates are within three days.
-3. Sends every remaining bank transaction and receipt together in one OpenAI request using `gpt-5.6-luna`, so it can compare the whole group.
+3. Sends every remaining bank transaction and receipt together in one OpenAI request using `gpt-5.6-luna`, along with a list of already-matched pairs as background context, so it can compare the whole group and recognize likely duplicate charges.
 4. Uses that review to identify likely tips, fees, partial refunds, duplicate charges, and genuinely unexplained items, with one plain-English reason per item.
 5. Shows matched pairs and review items in one table.
 
@@ -38,6 +38,12 @@ If no API key is available, exact matching still works and the app tells you tha
    .\.venv\Scripts\Activate.ps1
    ```
 
+   **macOS / Linux**
+   ```sh
+   python3 -m venv .venv
+   source .venv/bin/activate
+   ```
+
    If PowerShell blocks the activation script with a message about running scripts being disabled on the system, skip activation. Use the venv-direct commands shown in steps 4 and 5 instead; they use the same isolated environment without needing to change any system settings.
 
 4. Install the app's dependency:
@@ -52,6 +58,11 @@ If no API key is available, exact matching still works and the app tells you tha
    .venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
 
+   **macOS / Linux (after activation):**
+   ```sh
+   pip install -r requirements.txt
+   ```
+
 5. Start the app:
 
    If activation worked:
@@ -62,6 +73,11 @@ If no API key is available, exact matching still works and the app tells you tha
    If activation was blocked:
    ```powershell
    .venv\Scripts\python.exe app.py
+   ```
+
+   **macOS / Linux (after activation):**
+   ```sh
+   python app.py
    ```
 
 6. Visit `http://127.0.0.1:5000` in your browser.
@@ -94,3 +110,4 @@ Requests are routed through AICredits, an OpenAI-compatible billing gateway, to 
 
 - Cash transactions are explicitly out of scope.
 - AI suggestions are review aids, not accounting decisions; confirm tips, fees, refunds, and duplicates before acting on them.
+- Receipts are entered as CSV rows in this version. Real-world receipts are typically individual photos or PDF pages — direct image or PDF upload with automatic extraction is a natural next step, not yet built.
