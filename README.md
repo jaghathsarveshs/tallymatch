@@ -100,6 +100,8 @@ date,vendor,amount
 
 Dates can be `YYYY-MM-DD`, `DD/MM/YYYY`, or `MM/DD/YYYY`. Bank charges may be negative; receipt amounts may be positive.
 
+Ready-to-use sample files are included in `sample_data/fake_bank_statement.csv` and `sample_data/fake_receipts.csv`, so you can try the app immediately without creating your own test data.
+
 ## API key safety
 
 Copy `.env.example` to `.env` and place `OPENAI_API_KEY=...` there. The app loads it automatically. The real `.env` is ignored by Git. The page also has an optional request-only key field; a pasted key takes precedence over `.env`, is never written to disk, and is discarded as soon as the request ends.
