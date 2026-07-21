@@ -88,6 +88,8 @@ Dates can be `YYYY-MM-DD`, `DD/MM/YYYY`, or `MM/DD/YYYY`. Bank charges may be ne
 
 Copy `.env.example` to `.env` and place `OPENAI_API_KEY=...` there. The app loads it automatically. The real `.env` is ignored by Git. The page also has an optional request-only key field; a pasted key takes precedence over `.env`, is never written to disk, and is discarded as soon as the request ends.
 
+Requests are routed through AICredits, an OpenAI-compatible billing gateway, to work around Indian card restrictions on OpenAI's direct billing — the model requested is still gpt-5.6-luna. This is controlled by the optional OPENAI_BASE_URL variable; without it, the app talks to OpenAI directly.
+
 ## Known limitations
 
 - Cash transactions are explicitly out of scope.

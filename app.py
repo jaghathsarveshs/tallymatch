@@ -132,7 +132,15 @@ def item_for_ai(row: dict, item_type: str) -> dict:
     }
 
 
-def ai_review(unmatched_transactions: list[dict], unmatched_receipts: list[dict], api_key: str) -> dict[str, str]:
+def matched_pair_for_ai(row: dict) -> dict:
+    """Provide exact-match context without asking the model to review it again."""
+    return {
+        "transaction": item_for_ai(row["transaction"], "transaction"),
+        "receipt": item_for_ai(row["receipt"], "receipt"),
+    }
+
+
+def ai_review(unmatched_transactions: list[dict], unmatched_receipts: list[dict], matched_pairs: list[dict], api_key: str, base_url: str | None = None) -> dict[str, str]:
     """Make one model request covering every leftover item and return reasons by item id."""
     items = [item_for_ai(row, "transaction") for row in unmatched_transactions]
     items += [item_for_ai(row, "receipt") for row in unmatched_receipts]
@@ -164,11 +172,14 @@ def ai_review(unmatched_transactions: list[dict], unmatched_receipts: list[dict]
         "required": ["findings"],
         "additionalProperties": False,
     }
-    instructions = """You reconcile bank transactions and receipts. Review ALL items together and return exactly one finding for every item ID. Each reason must be one plain-English sentence, name the compared receipt or transaction (using its name and date), and be specific. Identify likely near-matches due to a tip, fee, or partial refund; identify likely duplicate bank charges where the same vendor/amount repeats with only one receipt; otherwise say the item is genuinely unexplained. Do not invent data or claim certainty."""
-    response = OpenAI(api_key=api_key).responses.create(
+    instructions = """You reconcile bank transactions and receipts. Review ALL items together and return exactly one finding for every item ID. Each reason must be one plain-English sentence, name the compared receipt or transaction (using its name and date), and be specific. Identify likely near-matches due to a tip, fee, or partial refund; identify likely duplicate bank charges where the same vendor/amount repeats with only one receipt; otherwise say the item is genuinely unexplained. You are also given transactions already matched to receipts elsewhere. They are background context only, not items needing findings. If an unexplained transaction has the same vendor and amount as one of those already-matched transactions on the same or a nearby date, it is a likely duplicate charge: say so specifically instead of calling it genuinely unexplained. Do not invent data or claim certainty."""
+    client_options = {"api_key": api_key}
+    if base_url:
+        client_options["base_url"] = base_url
+    response = OpenAI(**client_options).responses.create(
         model="gpt-5.6-luna",
         instructions=instructions,
-        input=json.dumps({"items": items}),
+        input=json.dumps({"items": items, "already_matched_pairs": matched_pairs}),
         text={"format": {"type": "json_schema", "name": "receipt_review", "strict": True, "schema": schema}},
     )
     payload = json.loads(response.output_text)
@@ -182,10 +193,11 @@ def ai_review(unmatched_transactions: list[dict], unmatched_receipts: list[dict]
     return reasons
 
 
-def apply_ai_reasons(results: list[dict], unmatched_transactions: list[dict], unmatched_receipts: list[dict], api_key: str) -> str | None:
+def apply_ai_reasons(results: list[dict], unmatched_transactions: list[dict], unmatched_receipts: list[dict], api_key: str, base_url: str | None = None) -> str | None:
     """Replace provisional review text without failing the useful exact-match result."""
     try:
-        reasons = ai_review(unmatched_transactions, unmatched_receipts, api_key)
+        matched_pairs = [matched_pair_for_ai(row) for row in results if row["status"] == "Matched"]
+        reasons = ai_review(unmatched_transactions, unmatched_receipts, matched_pairs, api_key, base_url)
     except Exception:
         return "AI review could not be completed, so the exact-match results are shown without AI conclusions."
 
@@ -211,9 +223,11 @@ def index():
             transactions = read_csv(request.files.get("statement"), {"date", "description", "amount"}, "bank statement")
             receipts = read_csv(request.files.get("receipts"), {"date", "vendor", "amount"}, "receipts")
             results, unmatched_transactions, unmatched_receipts = match_transactions(transactions, receipts)
-            # The pasted key is used only for this in-memory request and takes precedence over .env.
-            api_key = request.form.get("api_key", "").strip() or os.getenv("OPENAI_API_KEY", "")
-            ai_notice = apply_ai_reasons(results, unmatched_transactions, unmatched_receipts, api_key)
+            # A pasted key is used only for this request and always uses OpenAI's normal endpoint.
+            pasted_api_key = request.form.get("api_key", "").strip()
+            api_key = pasted_api_key or os.getenv("OPENAI_API_KEY", "")
+            base_url = None if pasted_api_key else os.getenv("OPENAI_BASE_URL")
+            ai_notice = apply_ai_reasons(results, unmatched_transactions, unmatched_receipts, api_key, base_url)
         except ValueError as exc:
             error = str(exc)
 
